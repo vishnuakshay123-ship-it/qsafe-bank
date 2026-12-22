@@ -21,7 +21,7 @@ A course-end project in post-quantum cryptography: a demo internet bank that sho
 | 3. Quantum attack lab | Shor's algorithm on a simulator, resource estimates and a harvest-now-decrypt-later demo | Planned |
 | 4. PQC upgrade | Hybrid post-quantum TLS and tokens (ML-KEM, ML-DSA) through a crypto-agility layer | Planned |
 | 5. Re-attack and benchmark | Show the attacks fail and measure the performance cost | Planned |
-| 6. Package | Report, slides and demo video | Planned |
+| 6. Package | Report, slides, a live demo and a recorded demo video | Planned |
 
 ## Honest scope
 
