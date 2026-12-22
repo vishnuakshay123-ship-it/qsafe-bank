@@ -1,0 +1,52 @@
+# QSafe Bank: the whole bank on one laptop.
+#
+#   Start:   docker compose up --build -d --wait
+#   Status:  docker compose ps
+#   Stop:    docker compose down          (the database's data is kept)
+#
+# Step 1.2: the web app and its PostgreSQL database.
+
+name: qsafe-bank
+
+services:
+  app:
+    build: ./bank
+    environment:
+      DB_HOST: db                       # the database's name on the private network
+      DB_NAME: qsafe
+      DB_USER: qsafe_app
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    ports:
+      - "127.0.0.1:8000:8000"           # only this laptop can reach the app
+    depends_on:
+      db:
+        condition: service_healthy      # start only once the database is ready
+    restart: unless-stopped
+
+  db:
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_DB: qsafe
+      POSTGRES_USER: qsafe_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - db-data:/var/lib/postgresql     # the data survives restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U qsafe_app -d qsafe"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    # No "ports:" here, on purpose: the database has no door to the outside.
+    # Only the app can reach it, over Compose's private network.
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt     # made on each computer, never committed
+
+volumes:
+  db-data:
