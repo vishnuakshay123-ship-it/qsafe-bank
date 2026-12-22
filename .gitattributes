@@ -1,0 +1,11 @@
+# Line endings: keep Linux style (LF) for all text files, on every computer.
+# Our containers run Linux, and a shell script with Windows line endings fails there.
+* text=auto eol=lf
+
+# Binary files: never change their bytes.
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.pcap binary
+*.pcapng binary

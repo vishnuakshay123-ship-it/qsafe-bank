@@ -221,3 +221,24 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------- QSafe Bank ----------
+
+# Private keys and key stores. Never commit these, not even demo ones.
+# Keys are generated on each computer during setup instead.
+*.key
+*.pem
+*.der
+*.p12
+*.pfx
+*.jks
+secrets/
+
+# Environment files hold passwords. Only the template (no real values) is allowed.
+.env.*
+!.env.example
+
+# Network captures can hold traffic from other programs on the same computer.
+# A checked sample can still be added on purpose: git add -f <file>
+*.pcap
+*.pcapng
