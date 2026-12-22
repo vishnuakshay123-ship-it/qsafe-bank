@@ -15,8 +15,8 @@ A course-end project in post-quantum cryptography: a demo internet bank that sho
 
 | Phase | What happens | Status |
 |---|---|---|
-| 0. Setup | Tools, repository and first PQC keys | In progress |
-| 1. Classical bank | Build the bank with FastAPI, PostgreSQL and Nginx serving TLS | Planned |
+| 0. Setup | Tools, repository and a [first PQC experiment](docs/experiments/01-pqc-basics-with-openssl.md) | Done |
+| 1. Classical bank | Build the bank with FastAPI, PostgreSQL and Nginx serving TLS | Next |
 | 2. Crypto inventory | Find every place the bank uses cryptography (a CBOM) and model the threats | Planned |
 | 3. Quantum attack lab | Shor's algorithm on a simulator, resource estimates and a harvest-now-decrypt-later demo | Planned |
 | 4. PQC upgrade | Hybrid post-quantum TLS and tokens (ML-KEM, ML-DSA) through a crypto-agility layer | Planned |
@@ -48,7 +48,7 @@ qsafe-bank/
 ├── inventory/     Phase 2: crypto inventory (CBOM) and threat model
 ├── quantum-lab/   Phase 3: Shor on a simulator, estimates, harvest-now-decrypt-later demo
 ├── benchmarks/    Phase 5: performance tests and results
-└── docs/          Report, diagrams and slides
+└── docs/          Experiments, report, diagrams and slides
 ```
 
 ## Security rules for this repository
