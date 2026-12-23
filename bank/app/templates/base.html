@@ -10,7 +10,14 @@
 <body>
   <header>
     <a class="brand" href="/">QSafe Bank</a>
-    <nav><a href="/accounts">Accounts</a></nav>
+    <nav>
+      {% if signed_in %}
+      <a href="/accounts">Accounts</a>
+      <form method="post" action="/sign-out"><button>Sign out</button></form>
+      {% else %}
+      <a href="/sign-in">Sign in</a>
+      {% endif %}
+    </nav>
   </header>
 
   <main>

@@ -1,14 +1,10 @@
-{# A customer's accounts and latest transactions. main.py passes in the data. -#}
+{# The signed-in customer's accounts and latest transactions. main.py passes in the data. -#}
 {% extends "base.html" %}
 
 {% block title %}Accounts - QSafe Bank{% endblock %}
 
 {% block content %}
-  <h1>{{ customer.full_name }}</h1>
-  <p class="notice">
-    <strong>No sign-in yet.</strong>
-    Anyone who opens this page sees Sara's money. Step 1.5 fixes that.
-  </p>
+  <h1>{{ customer_name }}</h1>
 
   <ul class="accounts">
     {% for account in accounts %}

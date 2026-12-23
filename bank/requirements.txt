@@ -4,3 +4,7 @@ fastapi==0.168.4           # the web framework: routes, requests and responses
 uvicorn[standard]==0.58.0  # the web server that runs the app
 jinja2==3.1.6              # fills in the blanks in our HTML page templates
 psycopg[binary]==3.3.10    # talks to the PostgreSQL database
+python-multipart==0.0.37   # reads the forms customers send, such as sign-in
+argon2-cffi==25.1.0        # hashes passwords with Argon2id
+pyjwt==2.15.1              # makes and checks signed login tokens
+cryptography==51.0.1       # the RSA behind those signatures

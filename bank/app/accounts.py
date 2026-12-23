@@ -8,10 +8,10 @@ from psycopg import Connection
 from psycopg.rows import DictRow
 
 
-def find_customer(conn: Connection[DictRow], username: str) -> DictRow | None:
+def customer_name(conn: Connection[DictRow], customer_id: int) -> str:
     return conn.execute(
-        "SELECT id, full_name FROM customers WHERE username = %s", (username,)
-    ).fetchone()
+        "SELECT full_name FROM customers WHERE id = %s", (customer_id,)
+    ).fetchone()["full_name"]
 
 
 def accounts_of(conn: Connection[DictRow], customer_id: int) -> list[DictRow]:

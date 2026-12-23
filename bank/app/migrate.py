@@ -56,7 +56,7 @@ def main() -> None:
     # Leaving the block saved everything, so now it's true to say so.
     for name in applied:
         print(f"Applied {name}")
-    print(f"The database is ready ({len(applied)} new migrations).")
+    print(f"The database is ready (new migrations: {len(applied)}).")
 
 
 if __name__ == "__main__":

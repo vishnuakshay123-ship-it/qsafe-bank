@@ -3,8 +3,13 @@
 
 {% block content %}
   <h1>Internet banking, getting ready for quantum computers</h1>
-  <p>Sign-in and transfers arrive in the next steps. For now, you can look at one customer's accounts.</p>
-  <p><a class="button" href="/accounts">See Sara's accounts</a></p>
+  {% if signed_in %}
+  <p>You're signed in.</p>
+  <p><a class="button" href="/accounts">See your accounts</a></p>
+  {% else %}
+  <p>Sign in to see your accounts and your latest transactions.</p>
+  <p><a class="button" href="/sign-in">Sign in</a></p>
+  {% endif %}
 {% endblock %}
 
 {% block footer %}<p>Page made by the bank app at {{ made_at }}.</p>{% endblock %}

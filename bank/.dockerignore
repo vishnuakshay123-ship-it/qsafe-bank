@@ -1,3 +1,4 @@
 # Leave these out of the container image: they are made on your laptop and not needed inside.
-__pycache__/
-*.pyc
+# The ** means "in any folder, however deep".
+**/__pycache__/
+**/*.pyc

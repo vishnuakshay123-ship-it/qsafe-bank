@@ -6,33 +6,30 @@ Then visit https://qsafe.localhost
 """
 
 from datetime import datetime, timezone
-from decimal import Decimal
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
-from .accounts import accounts_of, find_customer, latest_transactions
-from .config import load_settings
+from . import sign_in
+from .accounts import accounts_of, customer_name, latest_transactions
 from .db import connect, database_is_up
+from .pages import settings, templates
 
-HERE = Path(__file__).parent
-
-settings = load_settings()
-app = FastAPI(title="QSafe Bank", version="0.4.0")
-app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-templates = Jinja2Templates(directory=HERE / "templates")
+app = FastAPI(title="QSafe Bank", version="0.5.0")
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+app.include_router(sign_in.router)
 
 
-def money(amount: Decimal, sign: bool = False) -> str:
-    """1234.5 becomes "1,234.50". With sign=True, money in gets a plus: "+1,234.50"."""
-    text = f"{amount:+,.2f}" if sign else f"{amount:,.2f}"
-    return text.replace("-", "\N{MINUS SIGN}")
-
-
-templates.env.filters["money"] = money
+@app.middleware("http")
+async def keep_pages_out_of_caches(request: Request, call_next):
+    """After signing out, the browser's Back button must not bring back the balances."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -44,14 +41,15 @@ def home(request: Request) -> HTMLResponse:
 
 
 @app.get("/accounts", response_class=HTMLResponse)
-def accounts(request: Request) -> HTMLResponse:
-    """Sara's accounts. Until Step 1.5 adds sign-in, every visitor sees them."""
+def accounts(
+    request: Request, customer_id: Annotated[int, Depends(sign_in.signed_in_customer)]
+) -> HTMLResponse:
+    """The signed-in customer's own accounts. The guard turns everyone else away."""
     with connect(settings) as conn:
-        customer = find_customer(conn, "sara")
         page = {
-            "customer": customer,
-            "accounts": accounts_of(conn, customer["id"]),
-            "transactions": latest_transactions(conn, customer["id"]),
+            "customer_name": customer_name(conn, customer_id),
+            "accounts": accounts_of(conn, customer_id),
+            "transactions": latest_transactions(conn, customer_id),
         }
     return templates.TemplateResponse(request, "accounts.html", page)
 

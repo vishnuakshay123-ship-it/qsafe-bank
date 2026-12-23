@@ -45,7 +45,7 @@ Folders are added as each phase starts.
 qsafe-bank/
 ├── bank/          Phase 1: the FastAPI banking app (its crypto-agility layer arrives in Phase 4)
 ├── nginx/         Phase 1: the TLS front door
-├── pki/           Phase 1: our test certificate authority, its recipes and a TLS check
+├── pki/           Phase 1: our test certificate authority, the recipes for our keys and a TLS check
 ├── inventory/     Phase 2: crypto inventory (CBOM) and threat model
 ├── quantum-lab/   Phase 3: Shor on a simulator, estimates, harvest-now-decrypt-later demo
 ├── benchmarks/    Phase 5: performance tests and results

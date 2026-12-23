@@ -1,7 +1,7 @@
 """The app's settings, read from environment variables.
 
 Docker Compose sets these variables (see compose.yaml at the repository root).
-Passwords never go in environment variables, because those show up in
+Passwords and keys never go in environment variables, because those show up in
 `docker inspect` and in crash reports. The app reads them from secret files.
 """
 
@@ -17,6 +17,7 @@ class Settings:
     db_name: str
     db_user: str
     db_password_file: Path
+    token_key_file: Path
 
     def db_password(self) -> str:
         """Read the database password from its secret file."""
@@ -31,4 +32,5 @@ def load_settings() -> Settings:
         db_name=os.environ.get("DB_NAME", "qsafe"),
         db_user=os.environ.get("DB_USER", "qsafe_app"),
         db_password_file=Path(os.environ.get("DB_PASSWORD_FILE", "/run/secrets/db_password")),
+        token_key_file=Path(os.environ.get("TOKEN_KEY_FILE", "/run/secrets/token_key")),
     )
