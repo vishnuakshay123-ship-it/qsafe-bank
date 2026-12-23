@@ -1,0 +1,21 @@
+# What QSafe Bank's test certificate authority (CA) says in its own certificate.
+# pki/make-certs.sh reads this file once, when it first makes the CA.
+
+[req]
+prompt             = no
+distinguished_name = ca_name
+x509_extensions    = ca_rules
+
+[ca_name]
+O  = QSafe Bank (demo)
+CN = QSafe Bank Test Root CA
+
+[ca_rules]
+# "I am a CA. I may sign website certificates, but not other CAs."
+basicConstraints     = critical, CA:TRUE, pathlen:0
+# "My key may only sign certificates and lists of revoked certificates."
+keyUsage             = critical, keyCertSign, cRLSign
+# The safety net: "I may vouch only for names ending in localhost and for
+# this computer's own loopback addresses." Never for a real website.
+nameConstraints      = critical, permitted;DNS:localhost, permitted;IP:127.0.0.0/255.0.0.0
+subjectKeyIdentifier = hash

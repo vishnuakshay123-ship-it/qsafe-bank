@@ -16,7 +16,7 @@ A course-end project in post-quantum cryptography: a demo internet bank that sho
 | Phase | What happens | Status |
 |---|---|---|
 | 0. Setup | Tools, repository and a [first PQC experiment](docs/experiments/01-pqc-basics-with-openssl.md) | Done |
-| 1. Classical bank | Build the bank with FastAPI, PostgreSQL and Nginx serving TLS | Next |
+| 1. Classical bank | Build the bank with FastAPI, PostgreSQL and Nginx serving TLS | In progress |
 | 2. Crypto inventory | Find every place the bank uses cryptography (a CBOM) and model the threats | Planned |
 | 3. Quantum attack lab | Shor's algorithm on a simulator, resource estimates and a harvest-now-decrypt-later demo | Planned |
 | 4. PQC upgrade | Hybrid post-quantum TLS and tokens (ML-KEM, ML-DSA) through a crypto-agility layer | Planned |
@@ -45,6 +45,7 @@ Folders are added as each phase starts.
 qsafe-bank/
 ├── bank/          Phase 1: the FastAPI banking app (its crypto-agility layer arrives in Phase 4)
 ├── nginx/         Phase 1: the TLS front door
+├── pki/           Phase 1: our test certificate authority, its recipes and a TLS check
 ├── inventory/     Phase 2: crypto inventory (CBOM) and threat model
 ├── quantum-lab/   Phase 3: Shor on a simulator, estimates, harvest-now-decrypt-later demo
 ├── benchmarks/    Phase 5: performance tests and results
@@ -53,7 +54,7 @@ qsafe-bank/
 
 ## Security rules for this repository
 
-- **No secrets in Git.** Keys are generated on each computer during setup, and passwords live in `.env` files that Git ignores (see [.gitignore](.gitignore)).
+- **No secrets in Git.** Passwords and keys are made on each computer during setup and kept in the `secrets/` folder, which Git ignores (see [.gitignore](.gitignore)).
 - **Synthetic data only.** No real names, accounts or bank details.
 - **Local attacks only.** Attacks target only this project's own containers.
 

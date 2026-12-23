@@ -1,14 +1,43 @@
 # QSafe Bank: the whole bank on one laptop.
 #
-#   Start:   docker compose up --build -d --wait
-#   Status:  docker compose ps
-#   Stop:    docker compose down          (the database's data is kept)
+#   Certificates:  docker compose run --rm tools sh /pki/make-certs.sh   (first time, and to renew)
+#   Start:         docker compose up --build -d --wait
+#   Visit:         https://qsafe.localhost
+#   Status:        docker compose ps
+#   TLS check:     docker compose run --rm tools sh /pki/check-tls.sh
+#   Stop:          docker compose down          (the database's data is kept)
 #
 # Step 1.2: the web app and its PostgreSQL database.
+# Step 1.3: Nginx, the HTTPS front door, with a certificate from our own test CA.
 
 name: qsafe-bank
 
 services:
+  nginx:
+    image: nginx:1.30.9-trixie
+    environment:
+      # Crypto layer 1: the key exchange groups HTTPS allows (see nginx/default.conf.template).
+      # Classical only, on purpose, in Phase 1. Phase 4 adds the post-quantum hybrid X25519MLKEM768.
+      TLS_GROUPS: "X25519:prime256v1"
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./secrets/tls:/etc/nginx/tls:ro      # its key and certificates, but never the CA's key
+    ports:
+      - "127.0.0.1:443:443"                  # HTTPS, for this laptop only
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      # A full HTTPS visit, like a customer's. It fails if the certificate is wrong or expired.
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--output", "/dev/null",
+             "--cacert", "/etc/nginx/tls/ca.crt", "--resolve", "qsafe.localhost:443:127.0.0.1",
+             "https://qsafe.localhost/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
   app:
     build: ./bank
     environment:
@@ -18,8 +47,7 @@ services:
       DB_PASSWORD_FILE: /run/secrets/db_password
     secrets:
       - db_password
-    ports:
-      - "127.0.0.1:8000:8000"           # only this laptop can reach the app
+    # No "ports:" any more: visitors reach the app only through Nginx.
     depends_on:
       db:
         condition: service_healthy      # start only once the database is ready
@@ -43,6 +71,16 @@ services:
     restart: unless-stopped
     # No "ports:" here, on purpose: the database has no door to the outside.
     # Only the app can reach it, over Compose's private network.
+
+  # A toolbox for one-off jobs, not part of the running bank. It borrows the Nginx
+  # image for its OpenSSL 3.5, so certificates are made by the same OpenSSL that serves them.
+  tools:
+    image: nginx:1.30.9-trixie
+    profiles: ["tools"]                 # "docker compose up" leaves it out
+    volumes:
+      - ./pki:/pki:ro                   # the recipes
+      - ./secrets/ca:/ca                # the CA's key and certificate
+      - ./secrets/tls:/tls              # what Nginx gets
 
 secrets:
   db_password:

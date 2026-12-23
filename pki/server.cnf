@@ -1,0 +1,23 @@
+# What the bank's HTTPS certificate says: whose it is, and what its key may do.
+# pki/make-certs.sh reads this file each time it issues a server certificate.
+
+[req]
+prompt             = no
+distinguished_name = server_name
+
+[server_name]
+O  = QSafe Bank (demo)
+CN = qsafe.localhost
+
+# The rules the CA writes into the certificate when it signs it.
+[server_rules]
+# "I am not a CA: I cannot sign other certificates."
+basicConstraints       = critical, CA:FALSE
+# "My key may only sign." In TLS 1.3 it signs each handshake, to prove it is the bank.
+keyUsage               = critical, digitalSignature
+# "I am for websites."
+extendedKeyUsage       = serverAuth
+# The web address this certificate is for. Browsers check this name, not the CN above.
+subjectAltName         = DNS:qsafe.localhost
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
