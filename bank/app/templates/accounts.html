@@ -1,0 +1,42 @@
+{# A customer's accounts and latest transactions. main.py passes in the data. -#}
+{% extends "base.html" %}
+
+{% block title %}Accounts - QSafe Bank{% endblock %}
+
+{% block content %}
+  <h1>{{ customer.full_name }}</h1>
+  <p class="notice">
+    <strong>No sign-in yet.</strong>
+    Anyone who opens this page sees Sara's money. Step 1.5 fixes that.
+  </p>
+
+  <ul class="accounts">
+    {% for account in accounts %}
+    <li>
+      <h2>{{ account.name }}</h2>
+      <p class="small">{{ account.account_number }}</p>
+      <p class="balance">{{ account.balance | money }} <span class="small">USD</span></p>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <h2>Latest transactions</h2>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Date</th>
+        <th scope="col">Details</th>
+        <th scope="col" class="amount">Amount (USD)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for transaction in transactions %}
+      <tr>
+        <td>{{ transaction.booked_at.day }} {{ transaction.booked_at.strftime("%b") }}</td>
+        <td>{{ transaction.description }}<br><span class="small">{{ transaction.account_number }}</span></td>
+        <td class="amount{% if transaction.amount > 0 %} in{% endif %}">{{ transaction.amount | money(sign=true) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

@@ -9,6 +9,7 @@
 #
 # Step 1.2: the web app and its PostgreSQL database.
 # Step 1.3: Nginx, the HTTPS front door, with a certificate from our own test CA.
+# Step 1.4: customers, accounts and transactions, and separate logins for the owner and the app.
 
 name: qsafe-bank
 
@@ -49,22 +50,39 @@ services:
       - db_password
     # No "ports:" any more: visitors reach the app only through Nginx.
     depends_on:
+      migrate:
+        condition: service_completed_successfully    # start only once the tables are ready
+    restart: unless-stopped
+
+  # Runs before the app: sets up the tables and the app's own login, then stops.
+  migrate:
+    build: ./bank                       # the same image as the app, doing a different job
+    command: ["python", "-m", "app.migrate"]
+    environment:
+      DB_HOST: db
+      DB_NAME: qsafe
+      DB_USER: qsafe_owner
+      DB_PASSWORD_FILE: /run/secrets/db_owner_password
+      APP_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_owner_password
+      - db_password
+    depends_on:
       db:
         condition: service_healthy      # start only once the database is ready
-    restart: unless-stopped
 
   db:
     image: postgres:18.7-trixie
     environment:
       POSTGRES_DB: qsafe
-      POSTGRES_USER: qsafe_app
-      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_USER: qsafe_owner        # has full control, so the app never gets this login
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
     secrets:
-      - db_password
+      - db_owner_password
     volumes:
-      - db-data:/var/lib/postgresql     # the data survives restarts
+      - bank-data:/var/lib/postgresql   # the data survives restarts
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U qsafe_app -d qsafe"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U qsafe_owner -d qsafe"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -82,9 +100,12 @@ services:
       - ./secrets/ca:/ca                # the CA's key and certificate
       - ./secrets/tls:/tls              # what Nginx gets
 
+# Made on each computer, never committed.
 secrets:
-  db_password:
-    file: ./secrets/db_password.txt     # made on each computer, never committed
+  db_owner_password:
+    file: ./secrets/db_owner_password.txt
+  db_password:                          # the app's own login, qsafe_app
+    file: ./secrets/db_password.txt
 
 volumes:
-  db-data:
+  bank-data:

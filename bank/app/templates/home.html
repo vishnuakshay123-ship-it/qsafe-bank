@@ -1,29 +1,10 @@
 {# The front page. main.py fills in {{ made_at }} each time the page is asked for. -#}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>QSafe Bank</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.6; color: #1f2933; }
-    h1 { margin-bottom: 0; }
-    .tagline { margin-top: 0; color: #52606d; }
-    .notice { padding: 0.75rem 1rem; border: 1px solid #e3c770; border-radius: 6px; background: #fff8e1; }
-    footer { margin-top: 3rem; font-size: 0.9rem; color: #7b8794; }
-  </style>
-</head>
-<body>
-  <h1>QSafe Bank</h1>
-  <p class="tagline">Internet banking, getting ready for quantum computers.</p>
+{% extends "base.html" %}
 
-  <p class="notice">
-    This is a demo bank for a post-quantum cryptography project.
-    The bank, its customers and all of its data are made up.
-  </p>
+{% block content %}
+  <h1>Internet banking, getting ready for quantum computers</h1>
+  <p>Sign-in and transfers arrive in the next steps. For now, you can look at one customer's accounts.</p>
+  <p><a class="button" href="/accounts">See Sara's accounts</a></p>
+{% endblock %}
 
-  <p>Sign-in, accounts and transfers arrive in the next steps.</p>
-
-  <footer>Page made by the bank app at {{ made_at }}.</footer>
-</body>
-</html>
+{% block footer %}<p>Page made by the bank app at {{ made_at }}.</p>{% endblock %}

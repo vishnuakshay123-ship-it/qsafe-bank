@@ -1,0 +1,28 @@
+{# The frame every page shares: the top bar, the styles and the demo notice. -#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}QSafe Bank{% endblock %}</title>
+  <link rel="stylesheet" href="/static/bank.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">QSafe Bank</a>
+    <nav><a href="/accounts">Accounts</a></nav>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <p>
+      This is a demo bank for a post-quantum cryptography project.
+      The bank, its customers and all of its data are made up.
+    </p>
+    {% block footer %}{% endblock %}
+  </footer>
+</body>
+</html>

@@ -1,0 +1,89 @@
+/* The bank's look, shared by every page. */
+
+:root {
+  --ink: #17302b;
+  --muted: #55706a;
+  --brand: #0b5d4e;
+  --line: #d6dfdb;
+  --paper: #f5f8f6;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+
+/* The top bar, the page and the footer share one centred column. */
+header, main, footer {
+  padding-inline: max(1rem, calc((100% - 44rem) / 2));
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 0.9rem;
+  background: var(--brand);
+}
+
+header a { color: white; text-decoration: none; }
+header a:hover { text-decoration: underline; }
+.brand { font-size: 1.2rem; font-weight: 700; }
+
+main { padding-block: 2.5rem; }
+h1 { margin: 0 0 1rem; font-size: 1.9rem; line-height: 1.25; text-wrap: balance; }
+h2 { margin: 2.5rem 0 0.75rem; font-size: 1.2rem; }
+
+.small { color: var(--muted); font-size: 0.875rem; }
+
+.button {
+  display: inline-block;
+  padding: 0.6rem 1.1rem;
+  border-radius: 6px;
+  background: var(--brand);
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+}
+.button:hover { background: #084a3e; }
+
+.notice {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #e3c770;
+  border-radius: 6px;
+  background: #fff8e1;
+}
+
+/* One card for each account. */
+.accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.accounts li { padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.accounts h2 { margin: 0; font-size: 1rem; }
+.accounts p { margin: 0; }
+.balance { padding-top: 0.75rem; font-size: 1.6rem; font-weight: 700; }
+
+/* Digits of equal width, so amounts line up in columns. */
+.balance, .amount { font-variant-numeric: tabular-nums; }
+
+table { width: 100%; border-collapse: collapse; border: 1px solid var(--line); background: white; }
+th, td { padding: 0.6rem 1rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+td { line-height: 1.4; }
+th:first-child, td:first-child { width: 6rem; }
+td:first-child, .amount { white-space: nowrap; }
+.amount { text-align: right; }
+.in { color: #0a6b3d; font-weight: 600; }
+
+footer { padding-block: 0 2.5rem; color: var(--muted); font-size: 0.875rem; }
+footer p { margin: 0 0 0.25rem; }

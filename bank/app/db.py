@@ -1,28 +1,36 @@
-"""Talking to the PostgreSQL database.
-
-Step 1.2 only checks that the database answers. The bank's tables arrive in Step 1.4.
-"""
+"""Talking to the PostgreSQL database."""
 
 import logging
 
 import psycopg
+from psycopg.rows import DictRow, dict_row
 
 from .config import Settings
 
 log = logging.getLogger(__name__)
 
 
+def connect(settings: Settings) -> psycopg.Connection[DictRow]:
+    """Open a connection. Each row comes back as a dictionary: {"name": "Savings account", ...}.
+
+    Use it as `with connect(settings) as conn:`. Leaving the block saves the changes,
+    or undoes them all if something failed, and closes the connection.
+    """
+    return psycopg.connect(
+        host=settings.db_host,
+        port=settings.db_port,
+        dbname=settings.db_name,
+        user=settings.db_user,
+        password=settings.db_password(),
+        connect_timeout=3,
+        row_factory=dict_row,
+    )
+
+
 def database_is_up(settings: Settings) -> bool:
-    """Connect, ask the database a trivial question, and report whether it answered."""
+    """Ask the database a trivial question, and report whether it answered."""
     try:
-        with psycopg.connect(
-            host=settings.db_host,
-            port=settings.db_port,
-            dbname=settings.db_name,
-            user=settings.db_user,
-            password=settings.db_password(),
-            connect_timeout=3,
-        ) as conn:
+        with connect(settings) as conn:
             conn.execute("SELECT 1")
     except (OSError, psycopg.Error) as exc:
         # The details go to the server's log, never to the visitor.

@@ -1,33 +1,38 @@
 """QSafe Bank web app.
 
-Step 1.1: one web page and a health check.
-Step 1.2: the health check also asks the database, which runs in its own container.
-
 Run the whole bank with Docker Compose, from the repository root:
     docker compose up --build -d --wait
-
-Or run just the app on your laptop, from the bank folder. The database check
-then reports "unreachable", because no database runs there:
-    uvicorn app.main:app --reload
+Then visit https://qsafe.localhost
 """
 
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from .accounts import accounts_of, find_customer, latest_transactions
 from .config import load_settings
-from .db import database_is_up
+from .db import connect, database_is_up
+
+HERE = Path(__file__).parent
 
 settings = load_settings()
+app = FastAPI(title="QSafe Bank", version="0.4.0")
+app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+templates = Jinja2Templates(directory=HERE / "templates")
 
-# The HTML templates sit next to this file, so the app finds them
-# whichever folder it is started from.
-templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
-app = FastAPI(title="QSafe Bank", version="0.2.0")
+def money(amount: Decimal, sign: bool = False) -> str:
+    """1234.5 becomes "1,234.50". With sign=True, money in gets a plus: "+1,234.50"."""
+    text = f"{amount:+,.2f}" if sign else f"{amount:,.2f}"
+    return text.replace("-", "\N{MINUS SIGN}")
+
+
+templates.env.filters["money"] = money
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -36,6 +41,19 @@ def home(request: Request) -> HTMLResponse:
     # Servers keep time in UTC, so logs from different places line up.
     made_at = datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
     return templates.TemplateResponse(request, "home.html", {"made_at": made_at})
+
+
+@app.get("/accounts", response_class=HTMLResponse)
+def accounts(request: Request) -> HTMLResponse:
+    """Sara's accounts. Until Step 1.5 adds sign-in, every visitor sees them."""
+    with connect(settings) as conn:
+        customer = find_customer(conn, "sara")
+        page = {
+            "customer": customer,
+            "accounts": accounts_of(conn, customer["id"]),
+            "transactions": latest_transactions(conn, customer["id"]),
+        }
+    return templates.TemplateResponse(request, "accounts.html", page)
 
 
 @app.get("/health")
