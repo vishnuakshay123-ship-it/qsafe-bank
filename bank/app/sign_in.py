@@ -6,11 +6,17 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .db import connect
+from .identity import LOCKED_FOR, MAX_WRONG_TRIES, identify
 from .pages import COOKIE, settings, templates
-from .passwords import password_is_right
 from .tokens import LIFETIME, customer_in, make_token
 
 router = APIRouter()
+
+# One message for every mistake, so it doesn't reveal which part was wrong or who is a customer.
+NO_MATCH = (
+    "Those details don't match. "
+    f"After {MAX_WRONG_TRIES} wrong tries in a row, the account is locked for {LOCKED_FOR.seconds // 60} minutes."
+)
 
 
 def signed_in_customer(request: Request) -> int:
@@ -28,22 +34,22 @@ def sign_in_page(request: Request) -> HTMLResponse:
 
 @router.post("/sign-in")
 def sign_in(
-    request: Request, username: Annotated[str, Form()], password: Annotated[str, Form()]
+    request: Request,
+    username: Annotated[str, Form()],
+    password: Annotated[str, Form()],
+    code: Annotated[str, Form()],
 ) -> Response:
     username = username.replace("\0", "").strip().lower()  # PostgreSQL refuses a zero byte
     with connect(settings) as conn:
-        customer = conn.execute(
-            "SELECT id, password_hash FROM customers WHERE username = %s", (username,)
-        ).fetchone()
-    if not password_is_right(password, customer["password_hash"] if customer else None):
-        # One message for both mistakes, so it doesn't reveal which usernames exist.
-        page = {"username": username, "error": "That username and password don't match."}
+        customer_id = identify(conn, username, password, code)
+    if customer_id is None:
+        page = {"username": username, "error": NO_MATCH}
         return templates.TemplateResponse(request, "sign_in.html", page, status_code=401)
 
     response = RedirectResponse("/accounts", status_code=303)
     response.set_cookie(
         COOKIE,
-        make_token(customer["id"]),
+        make_token(customer_id),
         max_age=int(LIFETIME.total_seconds()),
         secure=True,  # sent only over HTTPS
         httponly=True,  # hidden from JavaScript, so a malicious script can't steal it

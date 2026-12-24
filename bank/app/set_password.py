@@ -29,7 +29,7 @@ def main() -> None:
 
     with connect(load_settings()) as conn:
         changed = conn.execute(
-            "UPDATE customers SET password_hash = %s WHERE username = %s",
+            "UPDATE customers SET password_hash = %s, wrong_tries = 0 WHERE username = %s",
             (hash_password(password), username),
         ).rowcount
     if not changed:

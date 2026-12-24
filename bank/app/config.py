@@ -18,6 +18,7 @@ class Settings:
     db_user: str
     db_password_file: Path
     token_key_file: Path
+    data_key_file: Path
 
     def db_password(self) -> str:
         """Read the database password from its secret file."""
@@ -33,4 +34,5 @@ def load_settings() -> Settings:
         db_user=os.environ.get("DB_USER", "qsafe_app"),
         db_password_file=Path(os.environ.get("DB_PASSWORD_FILE", "/run/secrets/db_password")),
         token_key_file=Path(os.environ.get("TOKEN_KEY_FILE", "/run/secrets/token_key")),
+        data_key_file=Path(os.environ.get("DATA_KEY_FILE", "/run/secrets/data_key")),
     )

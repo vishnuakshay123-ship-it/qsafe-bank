@@ -8,6 +8,10 @@
 
 server_tokens off;                  # don't tell visitors which Nginx version this is
 
+# Against guessing passwords: each address gets about 10 sign-in requests at once, then one every 3 seconds.
+limit_req_zone $binary_remote_addr zone=sign_in:1m rate=20r/m;
+limit_req_status 429;               # "Too Many Requests"
+
 server {
     listen 443 ssl;
     http2 on;
@@ -40,10 +44,17 @@ server {
     # HSTS: the browser must use only HTTPS for this site, for the next year.
     add_header Strict-Transport-Security "max-age=31536000" always;
 
+    # What the app should know about each visitor.
+    proxy_set_header Host              $host;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
     location / {
         proxy_pass http://app:8000;
-        proxy_set_header Host              $host;
-        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /sign-in {
+        limit_req zone=sign_in burst=10 nodelay;
+        proxy_pass http://app:8000;
     }
 }

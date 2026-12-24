@@ -8,12 +8,16 @@ A quantum computer doesn't change much here: Shor's algorithm doesn't apply to h
 """
 
 import secrets
+from threading import BoundedSemaphore
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 
 # The library's defaults, from the Argon2 standard (RFC 9106): 3 passes over 64 MB of memory.
 _hasher = PasswordHasher()
+
+# At most four checks at once, so a flood of sign-ins can't use up the server's memory. The rest wait.
+_turns = BoundedSemaphore(4)
 
 # Stands in for a customer who doesn't exist. See password_is_right.
 _nobody = _hasher.hash(secrets.token_hex())
@@ -31,7 +35,8 @@ def password_is_right(password: str, stored_hash: str | None) -> bool:
     time it takes doesn't reveal which usernames exist.
     """
     try:
-        _hasher.verify(stored_hash or _nobody, password)
+        with _turns:
+            _hasher.verify(stored_hash or _nobody, password)
     except VerificationError:
         return False
     return stored_hash is not None

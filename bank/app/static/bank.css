@@ -78,6 +78,7 @@ input {
   color: inherit;
   font: inherit;
 }
+input + .small { margin: -0.75rem 0 1.1rem; }
 
 /* One card for each account. */
 .accounts {

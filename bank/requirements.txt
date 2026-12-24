@@ -7,4 +7,5 @@ psycopg[binary]==3.3.10    # talks to the PostgreSQL database
 python-multipart==0.0.37   # reads the forms customers send, such as sign-in
 argon2-cffi==25.1.0        # hashes passwords with Argon2id
 pyjwt==2.15.1              # makes and checks signed login tokens
-cryptography==51.0.1       # the RSA behind those signatures
+cryptography==51.0.1       # the RSA behind those signatures, phone codes and AES-256
+segno==1.6.6               # draws the QR code that pairs a phone
