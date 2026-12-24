@@ -13,6 +13,7 @@
     <nav>
       {% if signed_in %}
       <a href="/accounts">Accounts</a>
+      <a href="/send-money">Send money</a>
       <form method="post" action="/sign-out"><button>Sign out</button></form>
       {% else %}
       <a href="/sign-in">Sign in</a>

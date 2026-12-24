@@ -23,6 +23,7 @@ def connect(settings: Settings) -> psycopg.Connection[DictRow]:
         user=settings.db_user,
         password=settings.db_password(),
         connect_timeout=3,
+        options="-c TimeZone=UTC",  # so every time we read is in UTC, whatever the server is set to
         row_factory=dict_row,
     )
 

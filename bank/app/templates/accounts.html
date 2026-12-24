@@ -29,7 +29,7 @@
       {% for transaction in transactions %}
       <tr>
         <td>{{ transaction.booked_at.day }} {{ transaction.booked_at.strftime("%b") }}</td>
-        <td>{{ transaction.description }}<br><span class="small">{{ transaction.account_number }}</span></td>
+        <td>{% if transaction.transfer_id %}<a href="/transfers/{{ transaction.transfer_id }}">{{ transaction.description }}</a>{% else %}{{ transaction.description }}{% endif %}<br><span class="small">{{ transaction.account_number }}</span></td>
         <td class="amount{% if transaction.amount > 0 %} in{% endif %}">{{ transaction.amount | money(sign=true) }}</td>
       </tr>
       {% endfor %}

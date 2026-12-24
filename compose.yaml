@@ -2,18 +2,21 @@
 #
 #   Certificates:  docker compose run --rm tools sh /pki/make-certs.sh   (first time, and to renew)
 #   Token key:     docker compose run --rm tools sh /pki/make-token-key.sh   (first time, and to replace)
+#   Transfer key:  docker compose run --rm tools sh /pki/make-transfer-key.sh   (first time only)
 #   Start:         docker compose up --build -d --wait
 #   Set password:  docker compose run --rm migrate python -m app.set_password sara
 #   Pair phone:    docker compose run --rm migrate python -m app.pair_phone sara
 #   Visit:         https://qsafe.localhost
 #   Status:        docker compose ps
 #   TLS check:     docker compose run --rm tools sh /pki/check-tls.sh
+#   Ledger check:  docker compose exec app python -m app.check_transfers
 #   Stop:          docker compose down          (the database's data is kept)
 #
 # Step 1.2: the web app and its PostgreSQL database.
 # Step 1.3: Nginx, the HTTPS front door, with a certificate from our own test CA.
 # Step 1.4: customers, accounts and transactions, and separate logins for the owner and the app.
 # Step 1.5: customers sign in with a password and a code from their phone, and get a signed login token.
+# Step 1.6: customers send money, and the bank signs every transfer.
 
 name: qsafe-bank
 
@@ -51,11 +54,13 @@ services:
       DB_USER: qsafe_app
       DB_PASSWORD_FILE: /run/secrets/db_password
       TOKEN_KEY_FILE: /run/secrets/token_key
+      TRANSFER_KEY_FILE: /run/secrets/transfer_key
       DATA_KEY_FILE: /run/secrets/data_key
     secrets:
       - db_password
       - token_key                       # crypto layer 4: only the app can sign login tokens
       - data_key                        # crypto layer 5: opens the phone secrets in the database
+      - transfer_key                    # crypto layer 7: only the app can sign transfers
     # No "ports:" any more: visitors reach the app only through Nginx.
     depends_on:
       migrate:
@@ -110,6 +115,7 @@ services:
       - ./secrets/ca:/ca                # the CA's key and certificate
       - ./secrets/tls:/tls              # what Nginx gets
       - ./secrets/token:/token          # the key that signs login tokens
+      - ./secrets/transfer:/transfer    # the key that signs transfers
 
 # Made on each computer, never committed.
 secrets:
@@ -119,6 +125,8 @@ secrets:
     file: ./secrets/db_password.txt
   token_key:
     file: ./secrets/token/token.key
+  transfer_key:
+    file: ./secrets/transfer/transfer.key
   data_key:                             # AES-256, for the most sensitive data in the database
     file: ./secrets/data_key.txt
 

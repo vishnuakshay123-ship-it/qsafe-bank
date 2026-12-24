@@ -19,7 +19,7 @@ COUNT_THE_TRY = """
         last_try_at = now()
     WHERE username = %(username)s
       AND (wrong_tries < %(limit)s OR last_try_at < now() - %(locked_for)s)
-    RETURNING id, password_hash, phone_secret
+    RETURNING id, username, password_hash, phone_secret
 """
 
 # Everything was right: forget the wrong tries, and never accept this code or an older one again.
@@ -37,17 +37,41 @@ def identify(conn: Connection[DictRow], username: str, password: str, code: str)
     """
     # Only a real customer's try gets saved. Waiting for a slow disk could show who is a customer, so don't.
     conn.execute("SET LOCAL synchronous_commit = off")
-    customer = conn.execute(
-        COUNT_THE_TRY, {"username": username, "limit": MAX_WRONG_TRIES, "locked_for": LOCKED_FOR}
-    ).fetchone()
+    customer = _count_the_try(conn, username)
 
     # Both checks always run, and nobody at all gets the same slow password check as somebody.
     password_ok = password_is_right(password, customer["password_hash"] if customer else None)
-    step = None
-    if customer and customer["phone_secret"]:
-        step = matching_step(code, decrypt_secret(customer["phone_secret"], username))
-    if not password_ok or step is None:
-        return None
+    step = _step_of(code, customer)
+    if password_ok and step and _finish(conn, customer, step):
+        return customer["id"]
+    return None
 
-    code_is_new = conn.execute(FINISH, {"id": customer["id"], "step": step}).rowcount == 1
-    return customer["id"] if code_is_new else None
+
+def confirm(conn: Connection[DictRow], customer_id: int, code: str) -> bool:
+    """Checks a new code from a customer who is already signed in, before money leaves their account.
+
+    So a stolen or forged login token alone is not enough to send money.
+    """
+    username = conn.execute(
+        "SELECT username FROM customers WHERE id = %s", (customer_id,)
+    ).fetchone()["username"]
+    customer = _count_the_try(conn, username)
+    step = _step_of(code, customer)
+    return bool(step and _finish(conn, customer, step))
+
+
+def _count_the_try(conn: Connection[DictRow], username: str) -> DictRow | None:
+    return conn.execute(
+        COUNT_THE_TRY, {"username": username, "limit": MAX_WRONG_TRIES, "locked_for": LOCKED_FOR}
+    ).fetchone()
+
+
+def _step_of(code: str, customer: DictRow | None) -> int | None:
+    if not customer or not customer["phone_secret"]:
+        return None
+    return matching_step(code, decrypt_secret(customer["phone_secret"], customer["username"]))
+
+
+def _finish(conn: Connection[DictRow], customer: DictRow, step: int) -> bool:
+    """False if this code was already used."""
+    return conn.execute(FINISH, {"id": customer["id"], "step": step}).rowcount == 1

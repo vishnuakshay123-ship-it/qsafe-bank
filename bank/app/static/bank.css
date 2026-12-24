@@ -24,8 +24,10 @@ header, main, footer {
 
 header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.25rem 1.5rem;
   padding-block: 0.9rem;
   background: var(--brand);
 }
@@ -37,6 +39,7 @@ nav { display: flex; align-items: center; gap: 1.5rem; }
 .brand { font-size: 1.2rem; font-weight: 700; }
 
 main { padding-block: 2.5rem; }
+main a:not(.button) { color: var(--brand); }
 h1 { margin: 0 0 1rem; font-size: 1.9rem; line-height: 1.25; text-wrap: balance; }
 h2 { margin: 2.5rem 0 0.75rem; font-size: 1.2rem; }
 
@@ -63,22 +66,31 @@ h2 { margin: 2.5rem 0 0.75rem; font-size: 1.2rem; }
   border-radius: 6px;
   background: #fff8e1;
 }
-.error { max-width: 24rem; border-color: #dc9a90; background: #fdefec; }
+.error { border-color: #dc9a90; background: #fdefec; }
+.error:has(+ form) { max-width: 24rem; }  /* as wide as the form below it */
+.good { border-color: #9ccbb4; background: #eaf6ef; }
 
 /* Forms, such as sign-in. */
 .card { max-width: 24rem; padding: 1.25rem; }
 .card, .accounts li { border: 1px solid var(--line); border-radius: 8px; background: white; }
 label { display: block; margin-bottom: 0.25rem; font-weight: 600; }
-input {
+input, select {
   width: 100%;
   margin-bottom: 1.1rem;
   padding: 0.55rem 0.75rem;
   border: 1px solid #839a94;
   border-radius: 6px;
+  background: white;
   color: inherit;
   font: inherit;
 }
 input + .small { margin: -0.75rem 0 1.1rem; }
+
+/* A receipt: names on the left, values on the right. */
+dl.card { display: grid; grid-template-columns: 9rem 1fr; gap: 0.6rem 1rem; max-width: none; margin: 0 0 1.5rem; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.signature { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; }
 
 /* One card for each account. */
 .accounts {

@@ -35,7 +35,7 @@ def latest_transactions(
 ) -> list[DictRow]:
     return conn.execute(
         """
-        SELECT t.booked_at, t.description, t.amount, a.account_number
+        SELECT t.booked_at, t.description, t.amount, t.transfer_id, a.account_number
         FROM transactions t
         JOIN accounts a ON a.id = t.account_id
         WHERE a.customer_id = %s

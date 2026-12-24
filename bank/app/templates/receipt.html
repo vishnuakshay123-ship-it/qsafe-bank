@@ -1,0 +1,24 @@
+{# One transfer, and whether the bank's signature on it still matches. -#}
+{% extends "base.html" %}
+
+{% block title %}Transfer - QSafe Bank{% endblock %}
+
+{% block content %}
+  <h1>Transfer of {{ transfer.amount | money }} USD</h1>
+  {% if signature_ok %}
+  <p class="notice good">The bank signed this transfer, and nothing in it has changed since.</p>
+  {% else %}
+  <p class="notice error" role="alert">This is not what the bank signed. Someone changed it.</p>
+  {% endif %}
+
+  <dl class="card">
+    <dt>From</dt><dd>{{ transfer.from_account }}</dd>
+    <dt>To</dt><dd>{{ transfer.to_account }}</dd>
+    {% if transfer.note %}<dt>Note</dt><dd>{{ transfer.note }}</dd>{% endif %}
+    <dt>Time</dt><dd>{{ transfer.made_at.strftime("%d %b %Y, %H:%M:%S UTC") }}</dd>
+    <dt>Number</dt><dd>{{ transfer.id }}</dd>
+    <dt>Signature (ECDSA P-256, {{ transfer.signature | length }} bytes)</dt>
+    <dd class="signature">{{ transfer.signature.hex() }}</dd>
+  </dl>
+  <p><a href="/accounts">Back to your accounts</a></p>
+{% endblock %}

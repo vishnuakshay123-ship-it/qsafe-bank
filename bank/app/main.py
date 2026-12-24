@@ -10,26 +10,42 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import sign_in
+from . import send_money, sign_in
 from .accounts import accounts_of, customer_name, latest_transactions
 from .db import connect, database_is_up
 from .pages import settings, templates
 
-app = FastAPI(title="QSafe Bank", version="0.5.0")
+app = FastAPI(title="QSafe Bank", version="0.6.0")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 app.include_router(sign_in.router)
+app.include_router(send_money.router)
 
 
 @app.middleware("http")
-async def keep_pages_out_of_caches(request: Request, call_next):
-    """After signing out, the browser's Back button must not bring back the balances."""
+async def tell_browsers_what_to_keep(request: Request, call_next):
+    """Pages are never kept: after signing out, the Back button must not bring back the balances.
+
+    The stylesheet may be kept, but the browser has to ask each time if it's still the newest one.
+    Otherwise, after an upgrade, it could show the new pages in the old style.
+    """
     response = await call_next(request)
-    if not request.url.path.startswith("/static/"):
-        response.headers["Cache-Control"] = "no-store"
+    is_static = request.url.path.startswith("/static/")
+    response.headers["Cache-Control"] = "no-cache" if is_static else "no-store"  # "no-cache" means "ask first"
     return response
+
+
+@app.middleware("http")
+async def accept_only_our_own_forms(request: Request, call_next):
+    """A form on another website must not be able to act for a customer who is signed in here.
+
+    Browsers say where each request comes from, and a web page can't fake that header.
+    """
+    if request.method == "POST" and request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+        return PlainTextResponse("This form didn't come from QSafe Bank.", status_code=403)
+    return await call_next(request)
 
 
 @app.get("/", response_class=HTMLResponse)

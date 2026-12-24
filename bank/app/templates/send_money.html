@@ -1,0 +1,31 @@
+{# The form for sending money. send_money.py passes in the accounts, and an error after a problem. -#}
+{% extends "base.html" %}
+
+{% block title %}Send money - QSafe Bank{% endblock %}
+
+{% block content %}
+  <h1>Send money</h1>
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+
+  <form class="card" method="post" action="/send-money">
+    <input type="hidden" name="id" value="{{ form.id }}">
+    <label for="from">From</label>
+    <select id="from" name="from_account">
+      {% for account in accounts %}
+      <option value="{{ account.account_number }}"{% if account.account_number == form.from_account %} selected{% endif %}>
+        {{- account.name }}, {{ account.balance | money }} USD</option>
+      {% endfor %}
+    </select>
+    <label for="to">To account number</label>
+    <input id="to" name="to_account" value="{{ form.to_account }}" maxlength="20" autocomplete="off" spellcheck="false" required>
+    <label for="amount">Amount in USD</label>
+    <input id="amount" name="amount" value="{{ form.amount }}" inputmode="decimal" maxlength="12" autocomplete="off" required>
+    <label for="note">Note (optional)</label>
+    <input id="note" name="note" value="{{ form.note }}" maxlength="60" autocomplete="off">
+    <label for="code">6-digit code</label>
+    <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"
+           aria-describedby="code-help" required>
+    <p id="code-help" class="small">A new one from your phone, not the one you signed in with.</p>
+    <button class="button">Send money</button>
+  </form>
+{% endblock %}
