@@ -7,21 +7,21 @@ Then visit https://qsafe.localhost
 
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import send_money, sign_in
+from . import send_money, sign_in, statement_pages
 from .accounts import accounts_of, customer_name, latest_transactions
 from .db import connect, database_is_up
 from .pages import settings, templates
 
-app = FastAPI(title="QSafe Bank", version="0.6.0")
+app = FastAPI(title="QSafe Bank", version="0.7.0")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 app.include_router(sign_in.router)
 app.include_router(send_money.router)
+app.include_router(statement_pages.router)
 
 
 @app.middleware("http")
@@ -57,9 +57,7 @@ def home(request: Request) -> HTMLResponse:
 
 
 @app.get("/accounts", response_class=HTMLResponse)
-def accounts(
-    request: Request, customer_id: Annotated[int, Depends(sign_in.signed_in_customer)]
-) -> HTMLResponse:
+def accounts(request: Request, customer_id: sign_in.SignedIn) -> HTMLResponse:
     """The signed-in customer's own accounts. The guard turns everyone else away."""
     with connect(settings) as conn:
         page = {

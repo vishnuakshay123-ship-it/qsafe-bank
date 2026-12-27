@@ -1,0 +1,21 @@
+{# Checking a statement that someone sent you. No need to sign in. -#}
+{% extends "base.html" %}
+
+{% block title %}Check a statement - QSafe Bank{% endblock %}
+
+{% block content %}
+  <h1>Check a statement</h1>
+  {% if result == "genuine" %}
+  <p class="notice good" role="status"><strong>{{ filename }}</strong><br>
+    {{ message }}<br>Signed on {{ signed_at.strftime("%d %b %Y, %H:%M:%S UTC") }}.</p>
+  {% elif result %}
+  <p class="notice error" role="alert"><strong>{{ filename }}</strong><br>{{ message }}</p>
+  {% endif %}
+
+  <p>Did someone send you a QSafe Bank statement? Choose the PDF, and the bank checks its signature.</p>
+  <form class="card" method="post" action="/check-statement" enctype="multipart/form-data">
+    <label for="file">PDF file</label>
+    <input id="file" name="file" type="file" accept="application/pdf" required>
+    <button class="button">Check it</button>
+  </form>
+{% endblock %}

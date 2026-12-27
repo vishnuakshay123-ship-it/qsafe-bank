@@ -1,0 +1,22 @@
+# What the certificate behind PDF bank statements says: whose it is, and what its key may do.
+# pki/make-statement-cert.sh reads this file each time it issues one.
+
+[req]
+prompt             = no
+distinguished_name = statement_name
+
+[statement_name]
+O  = QSafe Bank (demo)
+CN = QSafe Bank Statements
+
+# The rules the CA writes into the certificate when it signs it.
+[statement_rules]
+# "I am not a CA: I cannot sign other certificates."
+basicConstraints       = critical, CA:FALSE
+# "My key may only sign, and the bank can't deny later what it signed."
+keyUsage               = critical, digitalSignature, nonRepudiation
+# "I am for signing documents" (RFC 9336 gives this purpose its number).
+# So the website's certificate can't sign statements, and this one can't run a website.
+extendedKeyUsage       = 1.3.6.1.5.5.7.3.36
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always

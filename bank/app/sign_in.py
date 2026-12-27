@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .db import connect
@@ -25,6 +25,10 @@ def signed_in_customer(request: Request) -> int:
     if customer_id is None:
         raise HTTPException(status_code=303, headers={"Location": "/sign-in"})
     return customer_id
+
+
+# A page that asks for "customer_id: SignedIn" is private: the guard runs before it.
+SignedIn = Annotated[int, Depends(signed_in_customer)]
 
 
 @router.get("/sign-in", response_class=HTMLResponse)

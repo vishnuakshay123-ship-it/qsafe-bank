@@ -6,18 +6,17 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .accounts import accounts_of
 from .db import connect
 from .identity import MAX_WRONG_TRIES, confirm
 from .pages import settings, templates
-from .sign_in import signed_in_customer
+from .sign_in import SignedIn
 from .transfers import find_transfer, make_transfer, signature_is_right
 
 router = APIRouter()
-SignedIn = Annotated[int, Depends(signed_in_customer)]
 
 PROBLEMS = {
     "wrong amount": "Write the amount like 50 or 12.50.",

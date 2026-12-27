@@ -19,6 +19,9 @@ class Settings:
     db_password_file: Path
     token_key_file: Path
     transfer_key_file: Path
+    statement_key_file: Path
+    statement_cert_file: Path
+    ca_cert_file: Path
     data_key_file: Path
 
     def db_password(self) -> str:
@@ -36,5 +39,8 @@ def load_settings() -> Settings:
         db_password_file=Path(os.environ.get("DB_PASSWORD_FILE", "/run/secrets/db_password")),
         token_key_file=Path(os.environ.get("TOKEN_KEY_FILE", "/run/secrets/token_key")),
         transfer_key_file=Path(os.environ.get("TRANSFER_KEY_FILE", "/run/secrets/transfer_key")),
+        statement_key_file=Path(os.environ.get("STATEMENT_KEY_FILE", "/run/secrets/statement_key")),
+        statement_cert_file=Path(os.environ.get("STATEMENT_CERT_FILE", "/statement_cert")),
+        ca_cert_file=Path(os.environ.get("CA_CERT_FILE", "/ca_cert")),
         data_key_file=Path(os.environ.get("DATA_KEY_FILE", "/run/secrets/data_key")),
     )

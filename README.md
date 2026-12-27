@@ -44,6 +44,7 @@ Folders are added as each phase starts.
 ```text
 qsafe-bank/
 ├── bank/          Phase 1: the FastAPI banking app (its crypto-agility layer arrives in Phase 4)
+├── db/            Phase 1: encrypted backups of the database, and how to restore them
 ├── nginx/         Phase 1: the TLS front door
 ├── pki/           Phase 1: our test certificate authority, the recipes for our keys and a TLS check
 ├── inventory/     Phase 2: crypto inventory (CBOM) and threat model
@@ -54,7 +55,7 @@ qsafe-bank/
 
 ## Security rules for this repository
 
-- **No secrets in Git.** Passwords and keys are made on each computer during setup and kept in the `secrets/` folder, which Git ignores (see [.gitignore](.gitignore)).
+- **No secrets in Git.** Passwords and keys are made on each computer during setup and kept in the `secrets/` folder, which Git ignores (see [.gitignore](.gitignore)). Database backups never go into Git either, not even encrypted ones.
 - **Synthetic data only.** No real names, accounts or bank details.
 - **Local attacks only.** Attacks target only this project's own containers.
 

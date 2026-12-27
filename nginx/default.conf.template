@@ -10,6 +10,8 @@ server_tokens off;                  # don't tell visitors which Nginx version th
 
 # Against guessing passwords: each address gets about 10 sign-in requests at once, then one every 3 seconds.
 limit_req_zone $binary_remote_addr zone=sign_in:1m rate=20r/m;
+# Reading a stranger's PDF is hard work for the app: about 5 at once, then one every 10 seconds.
+limit_req_zone $binary_remote_addr zone=check:1m rate=6r/m;
 limit_req_status 429;               # "Too Many Requests"
 
 server {
@@ -55,6 +57,12 @@ server {
 
     location = /sign-in {
         limit_req zone=sign_in burst=10 nodelay;
+        proxy_pass http://app:8000;
+    }
+
+    location = /check-statement {
+        limit_req zone=check burst=5 nodelay;
+        client_max_body_size 4m;    # enough for a statement with thousands of transactions
         proxy_pass http://app:8000;
     }
 }

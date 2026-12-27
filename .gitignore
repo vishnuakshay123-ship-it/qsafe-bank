@@ -234,6 +234,10 @@ __marimo__/
 *.jks
 secrets/
 
+# Backups of the database, even though they're encrypted: someone could copy one from GitHub
+# today, and open it years from now with a quantum computer.
+backups/
+
 # Environment files hold passwords. Only the template (no real values) is allowed.
 .env.*
 !.env.example

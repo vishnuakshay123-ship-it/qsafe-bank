@@ -14,6 +14,7 @@
       {% if signed_in %}
       <a href="/accounts">Accounts</a>
       <a href="/send-money">Send money</a>
+      <a href="/statements">Statements</a>
       <form method="post" action="/sign-out"><button>Sign out</button></form>
       {% else %}
       <a href="/sign-in">Sign in</a>
@@ -30,6 +31,7 @@
       This is a demo bank for a post-quantum cryptography project.
       The bank, its customers and all of its data are made up.
     </p>
+    <p><a href="/check-statement">Check a statement</a> that someone sent you.</p>
     {% block footer %}{% endblock %}
   </footer>
 </body>

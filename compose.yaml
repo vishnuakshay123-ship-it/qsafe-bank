@@ -3,6 +3,8 @@
 #   Certificates:  docker compose run --rm tools sh /pki/make-certs.sh   (first time, and to renew)
 #   Token key:     docker compose run --rm tools sh /pki/make-token-key.sh   (first time, and to replace)
 #   Transfer key:  docker compose run --rm tools sh /pki/make-transfer-key.sh   (first time only)
+#   Statement key: docker compose run --rm tools sh /pki/make-statement-cert.sh   (first time, and to replace)
+#   Backup key:    docker compose run --rm tools sh /pki/make-backup-key.sh   (first time only)
 #   Start:         docker compose up --build -d --wait
 #   Set password:  docker compose run --rm migrate python -m app.set_password sara
 #   Pair phone:    docker compose run --rm migrate python -m app.pair_phone sara
@@ -10,6 +12,8 @@
 #   Status:        docker compose ps
 #   TLS check:     docker compose run --rm tools sh /pki/check-tls.sh
 #   Ledger check:  docker compose exec app python -m app.check_transfers
+#   Backup:        docker compose run --rm backup
+#   Restore:       docker compose run --rm restore
 #   Stop:          docker compose down          (the database's data is kept)
 #
 # Step 1.2: the web app and its PostgreSQL database.
@@ -17,6 +21,7 @@
 # Step 1.4: customers, accounts and transactions, and separate logins for the owner and the app.
 # Step 1.5: customers sign in with a password and a code from their phone, and get a signed login token.
 # Step 1.6: customers send money, and the bank signs every transfer.
+# Step 1.7: customers download bank statements that the bank signs, and the database gets encrypted backups.
 
 name: qsafe-bank
 
@@ -55,12 +60,19 @@ services:
       DB_PASSWORD_FILE: /run/secrets/db_password
       TOKEN_KEY_FILE: /run/secrets/token_key
       TRANSFER_KEY_FILE: /run/secrets/transfer_key
+      STATEMENT_KEY_FILE: /run/secrets/statement_key
+      STATEMENT_CERT_FILE: /statement_cert
+      CA_CERT_FILE: /ca_cert
       DATA_KEY_FILE: /run/secrets/data_key
     secrets:
       - db_password
       - token_key                       # crypto layer 4: only the app can sign login tokens
       - data_key                        # crypto layer 5: opens the phone secrets in the database
       - transfer_key                    # crypto layer 7: only the app can sign transfers
+      - statement_key                   # crypto layer 8: only the app can sign bank statements
+    configs:                            # like secrets, but for files that anyone may see
+      - statement_cert
+      - ca_cert
     # No "ports:" any more: visitors reach the app only through Nginx.
     depends_on:
       migrate:
@@ -116,6 +128,48 @@ services:
       - ./secrets/tls:/tls              # what Nginx gets
       - ./secrets/token:/token          # the key that signs login tokens
       - ./secrets/transfer:/transfer    # the key that signs transfers
+      - ./secrets/statement:/statement  # the key and the certificate that sign bank statements
+      - ./secrets/backup:/backup        # the key pair that locks and opens backups
+
+  # Makes one encrypted backup of the database in the folder backups/, then stops.
+  backup:
+    image: postgres:18.7-trixie         # the database's own image, so the backup tools always fit it
+    profiles: ["tools"]
+    entrypoint: ["bash", "/db/backup.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: qsafe
+      PGUSER: qsafe_owner
+    secrets:
+      - db_owner_password
+    configs:
+      - backup_cert                     # crypto layer 10: this only locks. The key that opens isn't here.
+    volumes:
+      - ./db:/db:ro                     # the scripts
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Puts the database back to a backup, then stops.
+  restore:
+    image: postgres:18.7-trixie
+    profiles: ["tools"]
+    entrypoint: ["bash", "/db/restore.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: qsafe
+      PGUSER: qsafe_owner
+    secrets:
+      - db_owner_password
+      - backup_key                      # crypto layer 10: opens the backups, and only this job gets it
+    volumes:
+      - ./db:/db:ro
+      - ./backups:/backups:ro
+    tmpfs: /work                        # the opened backup stays in memory, never on a disk
+    depends_on:
+      db:
+        condition: service_healthy
 
 # Made on each computer, never committed.
 secrets:
@@ -127,8 +181,21 @@ secrets:
     file: ./secrets/token/token.key
   transfer_key:
     file: ./secrets/transfer/transfer.key
+  statement_key:
+    file: ./secrets/statement/statement.key
+  backup_key:
+    file: ./secrets/backup/backup.key
   data_key:                             # AES-256, for the most sensitive data in the database
     file: ./secrets/data_key.txt
+
+# Certificates are public. They're made together with their keys, so they live in the same folder.
+configs:
+  statement_cert:
+    file: ./secrets/statement/statement.crt
+  ca_cert:
+    file: ./secrets/statement/ca.crt
+  backup_cert:
+    file: ./secrets/backup/backup.crt
 
 volumes:
   bank-data:

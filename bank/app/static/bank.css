@@ -35,11 +35,11 @@ header {
 header a, header button { color: white; text-decoration: none; }
 header a:hover, header button:hover { text-decoration: underline; }
 header button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
-nav { display: flex; align-items: center; gap: 1.5rem; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem min(1.5rem, 4vw); }
 .brand { font-size: 1.2rem; font-weight: 700; }
 
 main { padding-block: 2.5rem; }
-main a:not(.button) { color: var(--brand); }
+main a:not(.button), footer a { color: var(--brand); }
 h1 { margin: 0 0 1rem; font-size: 1.9rem; line-height: 1.25; text-wrap: balance; }
 h2 { margin: 2.5rem 0 0.75rem; font-size: 1.2rem; }
 
