@@ -20,6 +20,8 @@ from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from psycopg import Connection
 from psycopg.rows import DictRow
 
+from .accounts import username_of
+from .audit import about, write_entry
 from .config import load_settings
 
 # The bank's private key, on the elliptic curve P-256. Made by pki/make-transfer-key.sh.
@@ -58,13 +60,16 @@ def make_transfer(conn: Connection[DictRow], customer_id: int, transfer: Mapping
 
     Returns "done", or the reason why nothing happened (see migrations/005_transfers.sql).
     """
-    return conn.execute(
+    result = conn.execute(
         """
         SELECT make_transfer(%(id)s, %(customer_id)s, %(from_account)s, %(to_account)s,
                              %(amount)s, %(note)s, %(made_at)s, %(signature)s) AS result
         """,
         {**transfer, "customer_id": customer_id, "signature": sign(transfer)},
     ).fetchone()["result"]
+    if result == "done":
+        write_entry(conn, "money sent", customer=username_of(conn, customer_id), **about(transfer))
+    return result
 
 
 def find_transfer(

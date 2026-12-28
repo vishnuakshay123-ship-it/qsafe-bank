@@ -4,7 +4,8 @@ Docker Compose runs this before the app starts (the "migrate" service in compose
 It connects as the database's owner, which the app itself never does. Then it:
 
 1. gives the app its own login, with the password from the app's secret file;
-2. runs each file in the migrations folder once, in order, and remembers which ones ran.
+2. runs each file in the migrations folder once, in order, and remembers which ones ran;
+3. opens the audit log, as soon as its table is there.
 
 It is all or nothing: if any part fails, the database stays as it was.
 """
@@ -15,6 +16,7 @@ from pathlib import Path
 from psycopg import Connection
 from psycopg.rows import DictRow
 
+from .audit import open_log
 from .config import load_settings
 from .db import connect
 
@@ -53,6 +55,8 @@ def main() -> None:
     with connect(load_settings()) as conn:
         set_up_app_login(conn, app_password)
         applied = run_new_migrations(conn)
+        if "006_audit_log" in applied:
+            open_log(conn)
     # Leaving the block saved everything, so now it's true to say so.
     for name in applied:
         print(f"Applied {name}")

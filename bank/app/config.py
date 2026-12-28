@@ -21,6 +21,7 @@ class Settings:
     transfer_key_file: Path
     statement_key_file: Path
     statement_cert_file: Path
+    audit_key_file: Path
     ca_cert_file: Path
     data_key_file: Path
 
@@ -41,6 +42,7 @@ def load_settings() -> Settings:
         transfer_key_file=Path(os.environ.get("TRANSFER_KEY_FILE", "/run/secrets/transfer_key")),
         statement_key_file=Path(os.environ.get("STATEMENT_KEY_FILE", "/run/secrets/statement_key")),
         statement_cert_file=Path(os.environ.get("STATEMENT_CERT_FILE", "/statement_cert")),
+        audit_key_file=Path(os.environ.get("AUDIT_KEY_FILE", "/run/secrets/audit_key")),
         ca_cert_file=Path(os.environ.get("CA_CERT_FILE", "/ca_cert")),
         data_key_file=Path(os.environ.get("DATA_KEY_FILE", "/run/secrets/data_key")),
     )

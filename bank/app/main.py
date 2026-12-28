@@ -17,7 +17,7 @@ from .accounts import accounts_of, customer_name, latest_transactions
 from .db import connect, database_is_up
 from .pages import settings, templates
 
-app = FastAPI(title="QSafe Bank", version="0.8.0")
+app = FastAPI(title="QSafe Bank", version="0.9.0")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 app.include_router(sign_in.router)
 app.include_router(send_money.router)

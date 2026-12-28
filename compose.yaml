@@ -5,6 +5,7 @@
 #   Transfer key:  docker compose run --rm tools sh /pki/make-transfer-key.sh   (first time only)
 #   Statement key: docker compose run --rm tools sh /pki/make-statement-cert.sh   (first time, and to replace)
 #   Backup key:    docker compose run --rm tools sh /pki/make-backup-key.sh   (first time only)
+#   Audit log key: docker compose run --rm tools sh /pki/make-audit-key.sh   (first time only)
 #   Start:         docker compose up --build -d --wait
 #   Set password:  docker compose run --rm migrate python -m app.set_password sara
 #   Pair phone:    docker compose run --rm migrate python -m app.pair_phone sara
@@ -12,8 +13,10 @@
 #   Status:        docker compose ps
 #   TLS check:     docker compose run --rm tools sh /pki/check-tls.sh
 #   Ledger check:  docker compose exec app python -m app.check_transfers
+#   Log check:     docker compose exec app python -m app.check_log
+#    with notes:   Get-Content backups\log-notes.txt | docker compose exec -T app python -m app.check_log --notes
 #   Backup:        docker compose run --rm backup
-#   Restore:       docker compose run --rm restore
+#   Restore:       docker compose run --rm restore          (close the bank first: docker compose down)
 #   Eve listens:   docker compose run --rm eve          (Ctrl+C stops her)
 #   Stop:          docker compose down          (the database's data is kept)
 #
@@ -24,6 +27,7 @@
 # Step 1.6: customers send money, and the bank signs every transfer.
 # Step 1.7: customers download bank statements that the bank signs, and the database gets encrypted backups.
 # Step 1.8: the two lines inside the bank are locked with TLS too, and Eve shows the difference.
+# Step 1.9: the bank writes down everything important in a signed audit log.
 
 name: qsafe-bank
 
@@ -66,6 +70,7 @@ services:
       TRANSFER_KEY_FILE: /run/secrets/transfer_key
       STATEMENT_KEY_FILE: /run/secrets/statement_key
       STATEMENT_CERT_FILE: /statement_cert
+      AUDIT_KEY_FILE: /run/secrets/audit_key
       CA_CERT_FILE: /ca_cert
       DATA_KEY_FILE: /run/secrets/data_key
     secrets:
@@ -74,6 +79,7 @@ services:
       - data_key                        # crypto layer 5: opens the phone secrets in the database
       - transfer_key                    # crypto layer 7: only the app can sign transfers
       - statement_key                   # crypto layer 8: only the app can sign bank statements
+      - audit_key                       # crypto layer 8 too: signs the audit log
       - app_tls_key                     # crypto layer 9: proves to Nginx that this is the bank's own app
     configs:                            # like secrets, but for files that anyone may see
       - statement_cert
@@ -98,12 +104,14 @@ services:
       DB_USER: qsafe_owner
       DB_PASSWORD_FILE: /run/secrets/db_owner_password
       APP_PASSWORD_FILE: /run/secrets/db_password
+      AUDIT_KEY_FILE: /run/secrets/audit_key
       CA_CERT_FILE: /ca_cert
       DATA_KEY_FILE: /run/secrets/data_key
     secrets:
       - db_owner_password
       - db_password
       - data_key                        # for pairing a customer's phone
+      - audit_key                       # new passwords and phones go in the audit log too
     configs:
       - ca_cert                         # to check the database's certificate
     depends_on:
@@ -154,6 +162,7 @@ services:
       - ./secrets/transfer:/transfer    # the key that signs transfers
       - ./secrets/statement:/statement  # the key and the certificate that sign bank statements
       - ./secrets/backup:/backup        # the key pair that locks and opens backups
+      - ./secrets/audit:/audit          # the key that signs the audit log
 
   # Makes one encrypted backup of the database in the folder backups/, then stops.
   backup:
@@ -168,6 +177,7 @@ services:
       PGSSLROOTCERT: /ca_cert
     secrets:
       - db_owner_password
+      - audit_key                       # crypto layer 8: signs the audit log's entry about this backup
     configs:
       - backup_cert                     # crypto layer 10: this only locks. The key that opens isn't here.
       - ca_cert
@@ -192,6 +202,7 @@ services:
     secrets:
       - db_owner_password
       - backup_key                      # crypto layer 10: opens the backups, and only this job gets it
+      - audit_key                       # crypto layer 8: signs the audit log's entry about this restore
     configs:
       - ca_cert
     volumes:
@@ -228,6 +239,8 @@ secrets:
     file: ./secrets/transfer/transfer.key
   statement_key:
     file: ./secrets/statement/statement.key
+  audit_key:
+    file: ./secrets/audit/audit.key
   app_tls_key:
     file: ./secrets/tls-app/server.key
   db_tls_key:

@@ -26,5 +26,15 @@ pg_dump --format=custom |
     openssl cms -encrypt -binary -stream -outform DER -aes-256-gcm -out "/backups/$name.unfinished" \
         -recip /backup_cert -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
 
+# The audit log gets the backup's fingerprint. If somebody plants another backup, restore.sh notices.
+sha256=$(sha256sum < "/backups/$name.unfinished" | cut -d ' ' -f 1)
+note=$(psql --quiet --no-align --tuples-only --field-separator="  " --single-transaction --set=ON_ERROR_STOP=1 \
+    --set=event="backup made" --set=file="$name" --set=sha256="$sha256" --file=/db/write_entry.sql)
 mv "/backups/$name.unfinished" "/backups/$name"
+
+# The log can't show that somebody tore out its last pages. So this note stays outside the database:
+# the number and the fingerprint of the newest entry. app/check_log.py compares them with the log.
+echo "$name  $note" >> /backups/log-notes.txt
+
 echo "Made backups/$name ($(stat -c %s "/backups/$name") bytes)."
+echo "Added a note about the audit log to backups/log-notes.txt."

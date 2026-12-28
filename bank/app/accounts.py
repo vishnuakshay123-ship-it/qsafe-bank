@@ -14,6 +14,10 @@ def customer_name(conn: Connection[DictRow], customer_id: int) -> str:
     ).fetchone()["full_name"]
 
 
+def username_of(conn: Connection[DictRow], customer_id: int) -> str:
+    return conn.execute("SELECT username FROM customers WHERE id = %s", (customer_id,)).fetchone()["username"]
+
+
 def accounts_of(conn: Connection[DictRow], customer_id: int) -> list[DictRow]:
     """The customer's accounts. A balance is always the sum of the account's
     transactions, so the two can never disagree."""

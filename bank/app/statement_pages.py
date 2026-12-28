@@ -6,7 +6,8 @@ from typing import Annotated
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 
-from .accounts import accounts_of
+from .accounts import accounts_of, username_of
+from .audit import write_entry
 from .check_seal import check_strangers_file
 from .db import connect
 from .pages import settings, templates
@@ -39,8 +40,10 @@ def download_statement(
 ) -> Response:
     with connect(settings) as conn:
         statement = read_statement(conn, customer_id, account, month)
-    if statement is None:
-        raise HTTPException(status_code=404)
+        if statement is None:
+            raise HTTPException(status_code=404)
+        customer = username_of(conn, customer_id)
+        write_entry(conn, "statement downloaded", customer=customer, account=account, month=f"{month:%Y-%m}")
     filename = f"QSafe-Bank-{statement['account_number']}-{month:%Y-%m}.pdf"
     return Response(
         seal(draw(statement)),

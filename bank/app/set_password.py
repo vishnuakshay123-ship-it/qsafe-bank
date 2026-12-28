@@ -9,6 +9,7 @@ passwords. The app itself can't.
 import sys
 from getpass import getpass
 
+from .audit import write_entry
 from .config import load_settings
 from .db import connect
 from .passwords import hash_password
@@ -32,6 +33,8 @@ def main() -> None:
             "UPDATE customers SET password_hash = %s, wrong_tries = 0 WHERE username = %s",
             (hash_password(password), username),
         ).rowcount
+        if changed:
+            write_entry(conn, "password set", customer=username)
     if not changed:
         sys.exit(f"There is no customer called {username}. Nothing was changed.")
     print(f"Saved a new password for {username}.")

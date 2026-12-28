@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 
 import segno
 
+from .audit import write_entry
 from .codes import encrypt_secret, matching_step, new_secret
 from .config import load_settings
 from .db import connect
@@ -56,6 +57,7 @@ def main() -> None:
             "UPDATE customers SET phone_secret = %s, last_code_step = %s, wrong_tries = 0 WHERE username = %s",
             (encrypt_secret(secret, username), step, username),
         )
+        write_entry(conn, "phone paired", customer=username)
     print(f"Paired. {username} now signs in with a password and a code from this phone.")
 
 
