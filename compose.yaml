@@ -14,6 +14,7 @@
 #   Ledger check:  docker compose exec app python -m app.check_transfers
 #   Backup:        docker compose run --rm backup
 #   Restore:       docker compose run --rm restore
+#   Eve listens:   docker compose run --rm eve          (Ctrl+C stops her)
 #   Stop:          docker compose down          (the database's data is kept)
 #
 # Step 1.2: the web app and its PostgreSQL database.
@@ -22,16 +23,19 @@
 # Step 1.5: customers sign in with a password and a code from their phone, and get a signed login token.
 # Step 1.6: customers send money, and the bank signs every transfer.
 # Step 1.7: customers download bank statements that the bank signs, and the database gets encrypted backups.
+# Step 1.8: the two lines inside the bank are locked with TLS too, and Eve shows the difference.
 
 name: qsafe-bank
+
+# One dial for every line of the bank (crypto layers 1 and 9): the key exchange groups that TLS allows.
+# Classical only, on purpose, in Phase 1. Phase 4 adds the post-quantum hybrid X25519MLKEM768.
+x-tls-groups: &tls-groups "X25519:prime256v1"
 
 services:
   nginx:
     image: nginx:1.30.9-trixie
     environment:
-      # Crypto layer 1: the key exchange groups HTTPS allows (see nginx/default.conf.template).
-      # Classical only, on purpose, in Phase 1. Phase 4 adds the post-quantum hybrid X25519MLKEM768.
-      TLS_GROUPS: "X25519:prime256v1"
+      TLS_GROUPS: *tls-groups           # the dial above
     volumes:
       - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./secrets/tls:/etc/nginx/tls:ro      # its key and certificates, but never the CA's key
@@ -54,7 +58,7 @@ services:
   app:
     build: ./bank
     environment:
-      DB_HOST: db                       # the database's name on the private network
+      DB_HOST: db.localhost             # the database's name on the private network, and on its certificate
       DB_NAME: qsafe
       DB_USER: qsafe_app
       DB_PASSWORD_FILE: /run/secrets/db_password
@@ -70,9 +74,14 @@ services:
       - data_key                        # crypto layer 5: opens the phone secrets in the database
       - transfer_key                    # crypto layer 7: only the app can sign transfers
       - statement_key                   # crypto layer 8: only the app can sign bank statements
+      - app_tls_key                     # crypto layer 9: proves to Nginx that this is the bank's own app
     configs:                            # like secrets, but for files that anyone may see
       - statement_cert
+      - app_tls_cert
       - ca_cert
+    networks:
+      default:
+        aliases: ["app.localhost"]      # the name on its certificate
     # No "ports:" any more: visitors reach the app only through Nginx.
     depends_on:
       migrate:
@@ -84,30 +93,43 @@ services:
     build: ./bank                       # the same image as the app, doing a different job
     command: ["python", "-m", "app.migrate"]
     environment:
-      DB_HOST: db
+      DB_HOST: db.localhost
       DB_NAME: qsafe
       DB_USER: qsafe_owner
       DB_PASSWORD_FILE: /run/secrets/db_owner_password
       APP_PASSWORD_FILE: /run/secrets/db_password
+      CA_CERT_FILE: /ca_cert
       DATA_KEY_FILE: /run/secrets/data_key
     secrets:
       - db_owner_password
       - db_password
       - data_key                        # for pairing a customer's phone
+    configs:
+      - ca_cert                         # to check the database's certificate
     depends_on:
       db:
         condition: service_healthy      # start only once the database is ready
 
   db:
     image: postgres:18.7-trixie
+    entrypoint: ["bash", "/db/start.sh"]    # the image's own start script, plus our TLS settings
     environment:
       POSTGRES_DB: qsafe
       POSTGRES_USER: qsafe_owner        # has full control, so the app never gets this login
       POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+      TLS_GROUPS: *tls-groups           # the dial at the top
     secrets:
       - db_owner_password
+      - db_tls_key                      # crypto layer 9: proves that this is the bank's own database
+    configs:
+      - db_tls_cert
     volumes:
       - bank-data:/var/lib/postgresql   # the data survives restarts
+      - ./db:/db:ro                     # its start script and its list of who may come in
+    tmpfs: /tls                         # its own copy of the key stays in memory, never on a disk
+    networks:
+      default:
+        aliases: ["db.localhost"]       # the name on its certificate
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U qsafe_owner -d qsafe"]
       interval: 5s
@@ -115,7 +137,7 @@ services:
       retries: 12
     restart: unless-stopped
     # No "ports:" here, on purpose: the database has no door to the outside.
-    # Only the app can reach it, over Compose's private network.
+    # Only the bank's own containers can reach it, over Compose's private network.
 
   # A toolbox for one-off jobs, not part of the running bank. It borrows the Nginx
   # image for its OpenSSL 3.5, so certificates are made by the same OpenSSL that serves them.
@@ -126,6 +148,8 @@ services:
       - ./pki:/pki:ro                   # the recipes
       - ./secrets/ca:/ca                # the CA's key and certificate
       - ./secrets/tls:/tls              # what Nginx gets
+      - ./secrets/tls-app:/tls-app      # what the app gets
+      - ./secrets/tls-db:/tls-db        # what the database gets
       - ./secrets/token:/token          # the key that signs login tokens
       - ./secrets/transfer:/transfer    # the key that signs transfers
       - ./secrets/statement:/statement  # the key and the certificate that sign bank statements
@@ -137,13 +161,16 @@ services:
     profiles: ["tools"]
     entrypoint: ["bash", "/db/backup.sh"]
     environment:
-      PGHOST: db
+      PGHOST: db.localhost
       PGDATABASE: qsafe
       PGUSER: qsafe_owner
+      PGSSLMODE: verify-full            # crypto layer 9: only over a locked line, and only to the real database
+      PGSSLROOTCERT: /ca_cert
     secrets:
       - db_owner_password
     configs:
       - backup_cert                     # crypto layer 10: this only locks. The key that opens isn't here.
+      - ca_cert
     volumes:
       - ./db:/db:ro                     # the scripts
       - ./backups:/backups
@@ -157,12 +184,16 @@ services:
     profiles: ["tools"]
     entrypoint: ["bash", "/db/restore.sh"]
     environment:
-      PGHOST: db
+      PGHOST: db.localhost
       PGDATABASE: qsafe
       PGUSER: qsafe_owner
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /ca_cert
     secrets:
       - db_owner_password
       - backup_key                      # crypto layer 10: opens the backups, and only this job gets it
+    configs:
+      - ca_cert
     volumes:
       - ./db:/db:ro
       - ./backups:/backups:ro
@@ -170,6 +201,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  # Eve, the attacker in our demos. She listens to the app's network card and changes nothing.
+  eve:
+    image: qsafe-bank-app               # the app's own image, borrowed for its Python
+    profiles: ["tools"]
+    network_mode: "container:qsafe-bank-app-1"    # her clip on the cable: both inner lines end at the app
+    user: root
+    cap_drop: ["ALL"]
+    cap_add: ["NET_RAW"]                # the one special right she needs: to read raw network packets
+    entrypoint: ["python", "/lab/listen.py"]
+    volumes:
+      - ./quantum-lab:/lab:ro
+    healthcheck:
+      disable: true                     # the app's health check makes no sense for her
 
 # Made on each computer, never committed.
 secrets:
@@ -183,6 +228,10 @@ secrets:
     file: ./secrets/transfer/transfer.key
   statement_key:
     file: ./secrets/statement/statement.key
+  app_tls_key:
+    file: ./secrets/tls-app/server.key
+  db_tls_key:
+    file: ./secrets/tls-db/server.key
   backup_key:
     file: ./secrets/backup/backup.key
   data_key:                             # AES-256, for the most sensitive data in the database
@@ -192,6 +241,10 @@ secrets:
 configs:
   statement_cert:
     file: ./secrets/statement/statement.crt
+  app_tls_cert:
+    file: ./secrets/tls-app/server.crt
+  db_tls_cert:
+    file: ./secrets/tls-db/server.crt
   ca_cert:
     file: ./secrets/statement/ca.crt
   backup_cert:

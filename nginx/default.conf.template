@@ -1,7 +1,7 @@
 # QSafe Bank's HTTPS front door.
 #
-# Browsers talk HTTPS to Nginx. Nginx passes each request on to the app over
-# Compose's private network, which nothing outside the containers can reach.
+# Browsers talk HTTPS to Nginx. Nginx opens each request, and passes it on to the app
+# over a second HTTPS line, inside the bank.
 #
 # This file is a template: when the container starts, the nginx image copies it
 # to /etc/nginx/conf.d/default.conf and fills in TLS_GROUPS from compose.yaml.
@@ -46,23 +46,31 @@ server {
     # HSTS: the browser must use only HTTPS for this site, for the next year.
     add_header Strict-Transport-Security "max-age=31536000" always;
 
+    # Crypto layer 9, the line to the app: locked with TLS too, by the same rules.
+    # Nginx checks the app's certificate, just as a browser checks Nginx's.
+    proxy_ssl_protocols           TLSv1.3;
+    proxy_ssl_conf_command        Groups ${TLS_GROUPS};
+    proxy_ssl_conf_command        Ciphersuites TLS_AES_256_GCM_SHA384;
+    proxy_ssl_verify              on;
+    proxy_ssl_trusted_certificate /etc/nginx/tls/ca.crt;
+
     # What the app should know about each visitor.
     proxy_set_header Host              $host;
     proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
 
     location / {
-        proxy_pass http://app:8000;
+        proxy_pass https://app.localhost:8000;
     }
 
     location = /sign-in {
         limit_req zone=sign_in burst=10 nodelay;
-        proxy_pass http://app:8000;
+        proxy_pass https://app.localhost:8000;
     }
 
     location = /check-statement {
         limit_req zone=check burst=5 nodelay;
         client_max_body_size 4m;    # enough for a statement with thousands of transactions
-        proxy_pass http://app:8000;
+        proxy_pass https://app.localhost:8000;
     }
 }

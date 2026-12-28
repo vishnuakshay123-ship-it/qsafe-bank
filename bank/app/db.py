@@ -22,6 +22,10 @@ def connect(settings: Settings) -> psycopg.Connection[DictRow]:
         dbname=settings.db_name,
         user=settings.db_user,
         password=settings.db_password(),
+        # Crypto layer 9: TLS locks the line. "verify-full" also checks the database's certificate:
+        # it must come from our CA and show the name in host. If not, nothing is sent.
+        sslmode="verify-full",
+        sslrootcert=str(settings.ca_cert_file),
         connect_timeout=3,
         options="-c TimeZone=UTC",  # so every time we read is in UTC, whatever the server is set to
         row_factory=dict_row,

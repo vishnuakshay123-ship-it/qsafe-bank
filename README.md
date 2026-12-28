@@ -16,7 +16,7 @@ A course-end project in post-quantum cryptography: a demo internet bank that sho
 | Phase | What happens | Status |
 |---|---|---|
 | 0. Setup | Tools, repository and a [first PQC experiment](docs/experiments/01-pqc-basics-with-openssl.md) | Done |
-| 1. Classical bank | Build the bank with FastAPI, PostgreSQL and Nginx serving TLS | In progress |
+| 1. Classical bank | Build the bank with FastAPI, PostgreSQL and Nginx, lock every line with TLS, and [see what an eavesdropper gets](docs/experiments/02-eve-inside-the-bank.md) | In progress |
 | 2. Crypto inventory | Find every place the bank uses cryptography (a CBOM) and model the threats | Planned |
 | 3. Quantum attack lab | Shor's algorithm on a simulator, resource estimates and a harvest-now-decrypt-later demo | Planned |
 | 4. PQC upgrade | Hybrid post-quantum TLS and tokens (ML-KEM, ML-DSA) through a crypto-agility layer | Planned |
@@ -44,11 +44,11 @@ Folders are added as each phase starts.
 ```text
 qsafe-bank/
 ├── bank/          Phase 1: the FastAPI banking app (its crypto-agility layer arrives in Phase 4)
-├── db/            Phase 1: encrypted backups of the database, and how to restore them
+├── db/            Phase 1: the database's lock and list of who may come in, and its encrypted backups
 ├── nginx/         Phase 1: the TLS front door
-├── pki/           Phase 1: our test certificate authority, the recipes for our keys and a TLS check
+├── pki/           Phase 1: our test certificate authority, the recipes for our keys and certificates, and a TLS check
 ├── inventory/     Phase 2: crypto inventory (CBOM) and threat model
-├── quantum-lab/   Phase 3: Shor on a simulator, estimates, harvest-now-decrypt-later demo
+├── quantum-lab/   Phase 3: Shor on a simulator, estimates, harvest-now-decrypt-later demo (so far: a listening tool)
 ├── benchmarks/    Phase 5: performance tests and results
 └── docs/          Experiments, report, diagrams and slides
 ```
