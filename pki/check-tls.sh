@@ -10,7 +10,7 @@
 
 set -u
 server=${1:-nginx:443}      # where to connect: the Nginx container, unless told otherwise
-ca=${2:-/ca/ca.crt}         # the CA certificate to check against
+ca=${2:-/secrets/ca/ca.crt} # the CA certificate to check against
 name=qsafe.localhost        # the website we ask for
 
 # Connect once and print what was agreed. Extra options go to OpenSSL.

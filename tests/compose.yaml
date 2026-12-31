@@ -1,0 +1,84 @@
+# The practice branch: a second bank, where the automated tests play Sara, Omar and Eve.
+#
+# Run these from the repository root. The real bank may stay open, because the two share nothing:
+#   Keys:    docker compose --env-file tests/practice.env run --rm tools sh /pki/make-all.sh   (first time only)
+#   Tests:   docker compose --env-file tests/practice.env run --build --rm tests
+#   Close:   docker compose --env-file tests/practice.env down      (each time, so the next one starts fresh)
+#
+# Here is only what's different. Everything else comes from compose.yaml, so the tests check the real plans.
+
+services:
+  nginx:
+    ports: !reset []                    # no door to the laptop: only the tests come in
+    networks:
+      default:
+        aliases: ["qsafe.localhost"]    # they use the same address as a customer
+    restart: "no"
+
+  app:
+    restart: "no"
+
+  db:
+    volumes: !override                  # not the real bank's data:
+      - type: tmpfs                     # the whole database lives in memory, and every practice starts with a new one
+        target: /var/lib/postgresql
+      - ./db:/db:ro
+    restart: "no"
+
+  # First, a fire drill: make a backup, lose data, restore, compare. Then this job stops.
+  drill:
+    image: postgres:18.7-trixie
+    entrypoint: ["bash", "/tests/drill.sh"]
+    environment:
+      PGHOST: db.localhost
+      PGDATABASE: qsafe
+      PGUSER: qsafe_owner
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /ca_cert
+    secrets:
+      - db_owner_password
+      - backup_key
+      - audit_key
+    configs:
+      - backup_cert
+      - ca_cert
+    volumes:
+      - ./db:/db:ro                     # the real scripts for backups and restores
+      - ./tests:/tests:ro
+      - type: tmpfs                     # this job needs no disk for a database, but its image would ask for one
+        target: /var/lib/postgresql
+    tmpfs:                              # the practice backups stay in memory too
+      - /backups
+      - /work
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Then the tests, see tests/__main__.py. They run in the app's own image, so they check exactly the bank's code.
+  tests:
+    build: ./bank
+    command: ["python", "-m", "tests"]
+    environment:                        # for everything else, the app's own settings fit (see bank/app/config.py)
+      DB_HOST: db.localhost
+      OWNER_PASSWORD_FILE: /run/secrets/db_owner_password
+    secrets:                            # the practice branch's keys: the tests need them to play the bank, and Eve
+      - db_owner_password
+      - db_password
+      - token_key
+      - data_key
+      - transfer_key
+      - statement_key
+      - audit_key
+    configs:
+      - statement_cert
+      - ca_cert
+    volumes:
+      - ./tests:/srv/tests:ro
+      - ./pki:/srv/pki:ro               # for the TLS check
+    healthcheck:
+      disable: true                     # the app's health check makes no sense here
+    depends_on:
+      nginx:
+        condition: service_healthy
+      drill:
+        condition: service_completed_successfully
